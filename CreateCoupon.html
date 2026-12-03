@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>优惠券 · 建券与列表 · GPOS 真实版式 · 本地可保存</title>
+<style>
+  /* ===== GPOS 真实样式 token（截图实测 2026-12-04） ===== */
+  :root{
+    --brand:#FF5A00;
+    --brand-soft:#FFF0E6;
+    --ink:#262626; --ink2:#595959; --ink3:#999999;
+    --ph:#BFBFBF;
+    --bd:#E8E8E8; --bd2:#F0F0F0;
+    --bg:#F5F5F5; --bg2:#FAFAFA;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;}
+  html,body{height:100%;}
+  body{background:var(--bg);display:flex;flex-direction:column;}
+
+  /* ===== 顶部导航栏 ===== */
+  .topbar{height:52px;background:#fff;border-bottom:1px solid var(--bd2);display:flex;align-items:center;padding:0 20px;gap:10px;flex:none;}
+  .topbar .logo-sq{width:32px;height:32px;border-radius:6px;background:var(--brand);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;}
+  .topbar .store{font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;display:flex;align-items:center;gap:4px;}
+  .topbar .store .chev{color:var(--ink3);font-size:10px;}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--ink2);}
+  .topbar .right .item{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  .topbar .right .ic{font-size:15px;color:var(--ink3);}
+  .topbar .right .avatar{width:26px;height:26px;border-radius:50%;background:#E1E4E8;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ink2);}
+
+  /* ===== 主体 ===== */
+  .layout{flex:1;display:flex;min-height:0;}
+
+  /* 侧边栏 */
+  .sidebar{width:216px;background:#fff;border-right:1px solid var(--bd2);padding:10px 0 0;overflow-y:auto;flex:none;}
+  .m-item{padding:11px 16px 11px 14px;font-size:13.5px;color:var(--ink2);display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;}
+  .m-item .mi{font-size:15px;width:18px;text-align:center;flex:none;}
+  .m-item .chev{margin-left:auto;font-size:10px;color:var(--ph);transition:transform .2s;}
+  .m-item.open{color:var(--brand);}
+  .m-item.open .chev{transform:rotate(180deg);}
+  .m-sub{display:none;}
+  .m-sub.open{display:block;}
+  .s-item{padding:9px 16px 9px 37px;font-size:12.5px;color:var(--ink2);cursor:pointer;}
+  .s-item.on{background:var(--brand-soft);color:var(--brand);font-weight:600;border-right:3px solid var(--brand);padding-right:13px;}
+  .s-item:not(.on):hover{color:var(--ink);}
+  .sidebar .foot{margin-top:24px;padding:12px 16px;font-size:11px;color:var(--ph);display:flex;align-items:center;gap:6px;}
+  .sidebar .foot .infi{color:var(--brand);font-weight:800;font-size:15px;font-family:Georgia,serif;}
+  .sidebar .foot b{color:var(--ink);font-weight:700;font-size:11.5px;}
+
+  /* 主内容 */
+  .main{flex:1;overflow-y:auto;padding:20px 24px 30px;background:var(--bg);}
+  .scr{display:none;}
+  .scr.on{display:block;}
+
+  .crumb{font-size:13px;color:var(--ink3);margin-bottom:14px;}
+  .crumb .back{color:var(--ink2);cursor:pointer;margin-right:8px;}
+  .crumb .sep{margin:0 6px;}
+
+  /* ===== 券类型卡片 ===== */
+  .type-cards{display:flex;gap:16px;margin-bottom:20px;}
+  .t-card{flex:1;background:#fff;border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;overflow:hidden;transition:box-shadow .15s;}
+  .t-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.07);}
+  .t-body{padding:18px 18px 14px;flex:1;}
+  .t-ico{width:44px;height:44px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:12px;}
+  .t-name{font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px;}
+  .t-desc{font-size:12px;color:var(--ink3);line-height:1.7;}
+  .t-create{border-top:1px solid var(--bd2);background:var(--bg2);padding:10px;text-align:center;color:var(--brand);font-size:13px;font-weight:600;cursor:pointer;user-select:none;}
+  .t-create:hover{background:var(--brand-soft);}
+
+  /* ===== 筛选行 ===== */
+  .filters{display:flex;gap:10px;margin-bottom:14px;}
+  .f-input{height:34px;background:#fff;border:1px solid var(--bd);border-radius:4px;padding:0 12px;font-size:12.5px;color:var(--ink2);outline:none;min-width:200px;}
+  .f-input:focus{border-color:var(--brand);}
+  select.f-input{min-width:160px;cursor:pointer;appearance:auto;}
+
+  /* ===== 表格 ===== */
+  .tbl-card{background:#fff;border:1px solid var(--bd);border-radius:8px;overflow:hidden;}
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+  .tbl th{background:var(--bg2);color:var(--ink2);font-weight:500;text-align:left;padding:11px 14px;border-bottom:1px solid var(--bd2);white-space:nowrap;}
+  .tbl td{padding:12px 14px;border-bottom:1px solid var(--bd2);color:var(--ink2);vertical-align:middle;}
+  .tbl tr:last-child td{border-bottom:none;}
+  .tbl tr:hover td{background:#FDFAF7;}
+  .tbl tr.fresh td{background:#FFF7EF;animation:freshin .5s ease;}
+  .tbl tr.fresh .name{color:var(--brand);}
+  @keyframes freshin{from{background:#FFE8D6}to{background:#FFF7EF}}
+  .tbl .name{color:var(--ink);font-weight:500;}
+  .tbl .url{font-family:Menlo,Consolas,monospace;font-size:12px;color:#33517E;}
+  .tag{display:inline-block;font-size:11px;font-weight:600;border-radius:3px;padding:2px 8px;white-space:nowrap;}
+  .tag.live{background:#E8F5E9;color:#2E7D32;}
+  .tag.ended{background:var(--bg2);color:#8A8F99;border:1px solid var(--bd);}
+  .tag.notstart{background:#FFF7E6;color:#B07D2E;border:1px solid #F5E3C3;}
+  .tag.new{background:#E8F1FD;color:#2F6DB5;border:1px solid #C9DAF3;}
+  .op{display:inline-block;font-size:12.5px;color:var(--brand);cursor:pointer;margin-right:12px;user-select:none;}
+  .op:hover{text-decoration:underline;}
+  .op.warn{color:#B07D2E;}
+  .op.danger{color:#E5484D;}
+  .empty-tbl{padding:56px 0;text-align:center;color:var(--ph);font-size:13px;}
+  .empty-tbl .box{font-size:34px;display:block;margin-bottom:8px;opacity:.5;}
+
+  /* ===== 表单 ===== */
+  .form-card{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:24px 28px 20px;max-width:900px;}
+  .sec-title{font-size:18px;font-weight:600;color:var(--ink);margin-bottom:18px;display:flex;align-items:center;gap:10px;}
+  .tagline{font-size:11px;font-weight:600;border-radius:3px;padding:2px 8px;}
+  .tagline.now{background:#E8F5E9;color:#2E7D32;}
+  .tagline.new{background:#E8F1FD;color:#2F6DB5;border:1px solid #C9DAF3;}
+  .row{display:flex;gap:16px;margin-bottom:16px;align-items:flex-start;}
+  .field{flex:1;}
+  .field.half{flex:.5;}
+  .flabel{font-size:14px;font-weight:500;color:var(--ink2);margin-bottom:6px;}
+  .flabel .req{color:#F53F3F;margin-right:2px;}
+  .input{height:38px;border:1px solid #BDBDBD;background:transparent;display:flex;align-items:center;padding:0 12px;font-size:14px;color:var(--ink2);outline:none;width:100%;}
+  .input:focus{border-color:var(--brand);}
+  input.input{background:#fff;}
+  .money-wrap{position:relative;flex:1;}
+  .money-wrap::after{content:"฿";position:absolute;right:12px;top:0;height:38px;display:flex;align-items:center;color:var(--ink2);font-weight:700;pointer-events:none;}
+  .money-wrap .input{padding-right:34px;}
+  .sz-input{width:90px;height:34px;display:inline-flex;margin:0 8px;border:1px solid #BDBDBD;background:#fff;padding:0 10px;font-size:13px;color:var(--ink2);outline:none;}
+  .sz-input:focus{border-color:var(--brand);}
+  select.sz-input{cursor:pointer;}
+  .date{width:150px;height:34px;display:inline-flex;border:1px solid #BDBDBD;background:#fff;padding:0 8px;font-size:12.5px;color:var(--ink2);outline:none;}
+  textarea.input{height:88px;padding:10px 12px;resize:vertical;font-family:inherit;width:100%;background:#fff;}
+  .count{font-size:12px;color:var(--ink3);text-align:right;margin-top:4px;}
+  .err{font-size:12px;color:#F53F3F;margin-top:5px;display:none;}
+  .err.show{display:block;}
+  .radios{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+  .radio{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink2);cursor:pointer;user-select:none;}
+  .radio .dot-r{width:16px;height:16px;border-radius:50%;border:1.5px solid #C0C4C9;position:relative;flex:none;background:#fff;}
+  .radio.on{color:var(--ink);font-weight:500;}
+  .radio.on .dot-r{border-color:var(--brand);}
+  .radio.on .dot-r::after{content:"";position:absolute;inset:3.5px;border-radius:50%;background:var(--brand);}
+  .radio.new-opt .dot-r{border-color:#AFC6E8;}
+  .radio.new-opt.on .dot-r{border-color:#2F6DB5;}
+  .radio.new-opt.on .dot-r::after{background:#2F6DB5;}
+  .radio.new-opt.on{color:#2F6DB5;}
+  .bnew{font-size:10px;font-weight:600;background:#E8F1FD;color:#2F6DB5;border:1px solid #C9DAF3;border-radius:3px;padding:1px 6px;margin-left:4px;}
+  .vtip{background:#FFF9F0;border:1px solid #F5E3C3;color:#B07D2E;font-size:13px;padding:9px 13px;margin-top:10px;line-height:1.65;}
+  .ctip{background:#EFF4FC;border:1px solid #C9DAF3;color:#33517E;font-size:13px;padding:9px 13px;margin-top:10px;line-height:1.7;display:none;}
+  .ctip.show{display:block;}
+  .ctip b{color:#2F6DB5;}
+  .nday-wrap{display:none;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);}
+  .link-row{display:flex;align-items:center;gap:10px;margin-top:6px;}
+  .link-val{flex:1;max-width:520px;height:34px;border:1px dashed #C9DAF3;background:#F7FAFF;display:flex;align-items:center;padding:0 12px;font-size:12.5px;color:#33517E;overflow:hidden;white-space:nowrap;}
+  .actions{display:flex;gap:12px;justify-content:flex-end;margin-top:8px;padding-top:16px;border-top:1px solid var(--bd2);}
+  .btn{height:40px;min-width:88px;padding:0 24px;font-size:14px;cursor:pointer;border:1px solid #D6D6D6;background:#fff;color:var(--ink3);}
+  .btn:hover{color:var(--ink2);border-color:#BBB;}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;}
+  .btn.primary:hover{background:#E65100;}
+  .btn.mini{min-width:64px;height:32px;padding:0 14px;font-size:13px;color:var(--ink2);}
+  .btn.mini.done{background:#E8F5E9;border-color:#BDF0C8;color:#2E7D32;}
+
+  /* ===== 成功页 ===== */
+  .ok-head{text-align:center;padding:28px 0 6px;}
+  .ok-ico{width:52px;height:52px;border-radius:50%;background:#E8F5E9;color:#2E7D32;font-size:28px;line-height:52px;margin:0 auto;display:block;}
+  .ok-title{font-size:20px;font-weight:600;color:var(--ink);margin-top:14px;}
+  .ok-sub{font-size:13px;color:var(--ink3);margin-top:8px;}
+  .ok-panel{max-width:860px;margin:24px auto 0;background:#fff;border:1px solid var(--bd);border-radius:8px;padding:22px 26px 24px;text-align:left;}
+  .ch-table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px;}
+  .ch-table th{background:var(--bg2);color:var(--ink2);font-weight:500;text-align:left;padding:9px 12px;border:1px solid var(--bd2);}
+  .ch-table td{padding:9px 12px;border:1px solid var(--bd2);color:var(--ink2);}
+  .ch-table td.url{font-family:Menlo,Consolas,monospace;font-size:12.5px;color:#33517E;}
+
+  .ok-toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:rgba(20,20,20,.85);color:#fff;font-size:14px;padding:10px 22px;border-radius:4px;display:none;z-index:99;}
+  .ok-toast.show{display:block;}
+
+  /* 悬浮 AI 条（装饰复刻） */
+  .magic{position:fixed;right:24px;bottom:24px;display:flex;align-items:center;gap:10px;z-index:50;}
+  .magic .banner{background:linear-gradient(90deg,#FF5A00,#8B5CF6);color:#fff;font-size:12px;padding:8px 14px;border-radius:999px;display:flex;align-items:center;gap:8px;cursor:pointer;}
+  .magic .banner .x{opacity:.8;font-size:11px;}
+  .magic .ball{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF9A5C,#FF5A00);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 14px rgba(255,90,0,.35);cursor:pointer;}
+
+  .frame-label{max-width:960px;margin:0 auto;text-align:center;font-size:12.5px;color:var(--ink3);line-height:1.7;}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航栏 ===== -->
+<div class="topbar">
+  <div class="logo-sq">Gpos</div>
+  <div class="store">group store 1 <span class="chev">▾</span></div>
+  <div class="right">
+    <span class="item" data-toast="语言切换（示意）"><span class="ic">🌐</span>中文(简体) <span class="chev" style="font-size:10px;color:#BFBFBF">▾</span></span>
+    <span class="item" data-toast="消息中心（示意）"><span class="ic">🔔</span>消息中心</span>
+    <span class="item"><span class="avatar">W</span></span>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- ===== 侧边栏 ===== -->
+  <div class="sidebar">
+    <div class="m-item" data-toast="商品管理（原型范围外）"><span class="mi">📦</span>商品管理<span class="chev">▾</span></div>
+    <div class="m-item" data-toast="库存管理（原型范围外）"><span class="mi">🗃</span>库存管理<span class="chev">▾</span></div>
+    <div class="m-item open"><span class="mi">📣</span>营销管理<span class="chev">▾</span></div>
+    <div class="m-sub open">
+      <div class="s-item" data-toast="创建活动（外部渠道）· 原型范围外">创建活动（外部渠道）</div>
+      <div class="s-item" data-toast="活动列表（外部渠道）· 原型范围外">活动列表（外部渠道）</div>
+      <div class="s-item" data-toast="菜品营销 · 原型范围外">菜品营销</div>
+      <div class="s-item" data-toast="活动管理 · 原型范围外">活动管理</div>
+      <div class="s-item" data-toast="储值管理 · 原型范围外">储值管理</div>
+      <div class="s-item on" id="nav-coupon">优惠券</div>
+    </div>
+    <div class="m-item" data-toast="会员营销（原型范围外）"><span class="mi">👥</span>会员营销<span class="chev">▾</span></div>
+    <div class="m-item" data-toast="线上点单（原型范围外）"><span class="mi">📱</span>线上点单<span class="chev">▾</span></div>
+    <div class="m-item" data-toast="预约（原型范围外）"><span class="mi">📅</span>预约<span class="chev">▾</span></div>
+    <div class="m-item" data-toast="订单管理（原型范围外）"><span class="mi">🧾</span>订单管理<span class="chev">▾</span></div>
+    <div class="m-item" data-toast="报表（原型范围外）"><span class="mi">📊</span>报表<span class="chev">▾</span></div>
+    <div class="foot">Powered by <span class="infi">∞</span> <b>Max Program</b></div>
+  </div>
+
+  <!-- ===== 主内容 ===== -->
+  <div class="main">
+
+    <!-- 屏：优惠券首页（类型卡+筛选+列表） -->
+    <div class="scr on" id="scr-home">
+      <div class="crumb">营销管理 / 优惠券</div>
+
+      <div class="type-cards">
+        <div class="t-card">
+          <div class="t-body">
+            <div class="t-ico">¥</div>
+            <div class="t-name">代金券</div>
+            <div class="t-desc">代金券可以在购物中同样等值的现金使用，促进顾客到店消费积极性</div>
+          </div>
+          <div class="t-create" onclick="startCreate()">+ 创建</div>
+        </div>
+        <div class="t-card">
+          <div class="t-body">
+            <div class="t-ico" style="font-size:17px">%</div>
+            <div class="t-name">折扣券</div>
+            <div class="t-desc">折扣券可以在商品原价基础上打折，潜在增加顾客消费频次，增加销售</div>
+          </div>
+          <div class="t-create" data-toast="折扣券 · 本期仅做代金券（示意）">+ 创建</div>
+        </div>
+        <div class="t-card">
+          <div class="t-body">
+            <div class="t-ico" style="font-size:17px">🛍</div>
+            <div class="t-name">商品兑换券</div>
+            <div class="t-desc">商品兑换券可以兑换指定商品，吸引顾客到店消费，提高复购等</div>
+          </div>
+          <div class="t-create" data-toast="商品兑换券 · 本期仅做代金券（示意）">+ 创建</div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <input class="f-input" id="f-name" placeholder="请输入优惠券名称">
+        <select class="f-input" id="f-type">
+          <option value="">全部</option>
+          <option value="cash">代金券</option>
+          <option value="discount">折扣券</option>
+          <option value="goods">商品兑换券</option>
+        </select>
+        <select class="f-input" id="f-user">
+          <option value="">参与用户</option>
+          <option value="claim">会员领取</option>
+          <option value="all">全部用户</option>
+        </select>
+        <select class="f-input" id="f-status">
+          <option value="">全部</option>
+          <option value="live">进行中</option>
+          <option value="notstart">未开始</option>
+          <option value="ended">已结束</option>
+        </select>
+      </div>
+
+      <div class="tbl-card">
+        <table class="tbl">
+          <thead><tr>
+            <th>优惠券名称</th><th>优惠券类型</th><th>参与用户</th><th>面值</th><th>创建时间</th><th>状态</th><th>已核销数量</th><th>已领取数量</th><th>有效期</th><th>操作</th>
+          </tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+        <div class="empty-tbl" id="list-empty" style="display:none"><span class="box">📁</span>暂无数据</div>
+      </div>
+
+      <div class="frame-label" style="margin-top:16px">优惠券首页 · 保存成功后直接回列表（对齐真实 GPOS），新券首行「刚创建」高亮<br>会员领取券：列表操作列「领券链接」弹层查看默认+三渠道链接可复制；列表数据存本浏览器，刷新不丢</div>
+    </div>
+
+    <!-- 屏：建券表单 -->
+    <div class="scr" id="scr-create">
+      <div class="crumb"><span class="back" onclick="goScr('home')">‹ 返回</span>营销管理 / 优惠券 / 代金券 / <span id="crumb-tail">基础信息</span></div>
+
+      <div class="form-card">
+        <div class="sec-title">基础信息 <span class="tagline now">真实输入 · 本地保存</span></div>
+
+        <div class="row">
+          <div class="field half"><div class="flabel"><span class="req">*</span>参与用户</div>
+            <div class="radios">
+              <span class="radio" id="ru-all" onclick="setUser('all')"><span class="dot-r"></span>全部用户</span>
+              <span class="radio new-opt" id="ru-claim" onclick="setUser('claim')"><span class="dot-r"></span>会员领取<span class="bnew">新增</span></span>
+            </div>
+            <div class="ctip show" id="userTip">
+              <b>「会员领取」为新增券类型</b>：会员须主动领取，券才进入个人账户——保存成功后自动生成领券链接，复制到 LINE 消息/短信/店内物料即可投放；不投放也可在会员中心「可领取」区块被领。<br>
+              「全部用户」= 现状：系统自动生效、无需领取、不绑会员，行为不变。
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field half"><div class="flabel"><span class="req">*</span>代金券名称</div>
+            <input class="input" id="c-name" maxlength="20" placeholder="请输入代金券名称">
+            <div class="err" id="err-name">请输入代金券名称</div>
+          </div>
+          <div class="field half"><div class="flabel"><span class="req">*</span>代金券面值</div>
+            <div class="money-wrap"><input class="input" id="c-amount" type="number" min="1" placeholder="请输入代金券面值"></div>
+            <div class="err" id="err-amount">请输入大于 0 的面值</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field"><div class="flabel"><span class="req">*</span>使用有效期</div>
+            <div class="radios" id="expRow">
+              <span class="radio" id="re-long" onclick="setExp('long')"><span class="dot-r"></span>永久有效</span>
+              <span class="radio" id="re-custom" onclick="setExp('custom')"><span class="dot-r"></span>自定义时间</span>
+              <span class="date-wrap" id="exp-dates" style="display:none;gap:6px;align-items:center">
+                <input class="date" id="c-dstart" type="date"><span style="color:var(--ink3);font-size:12.5px">至</span><input class="date" id="c-dend" type="date"><span style="color:var(--ink3);font-size:12.5px">23:59</span>
+              </span>
+              <span class="radio new-opt" id="re-nday" onclick="setExp('nday')"><span class="dot-r"></span>领取后 N 天有效<span class="bnew">新增</span></span>
+              <span class="nday-wrap" id="exp-nday-in">领取后
+                <select class="sz-input" id="c-nstart" style="width:104px">
+                  <option value="0">当天</option><option value="1">1 天</option><option value="2">2 天</option><option value="3">3 天</option><option value="4">4 天</option><option value="5">5 天</option><option value="6">6 天</option><option value="7">7 天</option>
+                </select>
+                生效，有效天数 <input class="sz-input" id="c-ndays" type="number" min="1" max="365" value="30" style="width:64px"> 天
+              </span>
+            </div>
+            <div class="err" id="err-exp">请完整填写有效期</div>
+            <div class="ctip" id="expTip">
+              <b>仅「会员领取」券可选</b>：双控件「领取后 [当天/1~7天] 生效 + 有效天数 [N]」，失效时间=<b>生效时间点 + N 天</b>（非领取时间+N）；「1天生效」为领取次日 00:00 起算。<br>
+              ① 该选项适用于智享版收银 POS V1.20.00.00 及以上、手机点餐 3.116.0 及以上；② 支持直接修改券有效期，只对修改后新发放的优惠券生效。三种有效期互斥。
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field"><div class="flabel"><span class="req">*</span>可用周期</div>
+            <div class="radios" data-group="cycle">
+              <span class="radio on" data-v="每天"><span class="dot-r"></span>每天</span><span class="radio" data-v="每周"><span class="dot-r"></span>每周</span><span class="radio" data-v="每月"><span class="dot-r"></span>每月</span>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><div class="flabel"><span class="req">*</span>可用时间段</div>
+            <div class="radios" data-group="timeseg">
+              <span class="radio on" data-v="全天"><span class="dot-r"></span>全天</span><span class="radio" data-v="指定时间段"><span class="dot-r"></span>指定时间段</span>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><div class="flabel">优惠券说明</div>
+            <textarea class="input" id="c-desc" maxlength="1000" placeholder="请输入优惠券说明"></textarea>
+            <div class="count"><span id="desc-n">0</span>/1000</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" onclick="resetForm(true)">清空</button>
+          <button class="btn primary" id="btn-save" onclick="saveCoupon()">保存</button>
+        </div>
+      </div>
+      <div class="frame-label" style="margin-top:12px">建券页 · 表单真实可输入；点「保存」→ 直接返回优惠券列表（新券首行高亮），数据存本浏览器</div>
+    </div>
+
+    <!-- 屏：券详情 -->
+    <div class="scr" id="scr-detail">
+      <div class="crumb"><span class="back" onclick="goScr('home')">‹ 返回</span>营销管理 / 优惠券 / 券详情</div>
+
+      <div class="ok-panel" style="max-width:900px">
+        <div class="sec-title" id="dt-name"></div>
+        <table class="ch-table">
+          <tbody id="dt-rows"></tbody>
+        </table>
+        <div class="sec-title" id="dt-linksec-title" style="margin-top:22px">领券链接 <span class="tagline new">随券生成</span></div>
+        <div id="dt-linksec">
+          <div class="link-row">
+            <div class="link-val" style="max-width:560px" id="dt-link"></div>
+            <button class="btn mini" onclick="copyText(this)">复制</button>
+          </div>
+          <div id="dt-chwrap">
+            <table class="ch-table" style="margin-top:12px">
+              <thead><tr><th style="width:150px">渠道</th><th>链接</th><th style="width:88px">操作</th></tr></thead>
+              <tbody id="dt-chlinks"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions" style="max-width:900px;justify-content:center;border-top:none">
+        <button class="btn" onclick="goScr('home')">返回列表</button>
+        <button class="btn" onclick="editCoupon(detailId)">编辑</button>
+        <button class="btn primary" id="dt-end-btn" onclick="endCoupon(detailId)">结束此券</button>
+      </div>
+      <div class="frame-label" style="margin-top:12px">券详情 · 人工结束后链接失效、状态转「已结束」（演示同口径）</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 悬浮 AI 条（复刻装饰） -->
+<div class="magic">
+  <div class="banner" data-toast="Magic AI 经营分析助手（装饰复刻）">✨ Magic AI 你的经营分析助手 <span class="x" onclick="event.stopPropagation();this.closest('.banner').style.display='none'">××</span></div>
+  <div class="ball" data-toast="Magic AI（装饰复刻）">⚛</div>
+</div>
+
+<div class="ok-toast" id="okToast"></div>
+
+<script>
+/* ===== 存储 ===== */
+const KEY = 'gpos_coupon_demo_v1';
+let persistent = true, memData = null;
+function loadData(){ try{ return JSON.parse(localStorage.getItem(KEY) || '[]'); }catch(e){ persistent=false; return memData||[]; } }
+function saveData(arr){ memData=arr; try{ localStorage.setItem(KEY, JSON.stringify(arr)); }catch(e){ persistent=false; } }
+
+/* ===== 状态 ===== */
+let userMode='claim', expMode='nday', currentId=null, detailId=null, lastCreatedId=null;
+
+function setUser(m){
+  userMode=m;
+  document.getElementById('ru-all').classList.toggle('on', m==='all');
+  document.getElementById('ru-claim').classList.toggle('on', m==='claim');
+  document.getElementById('userTip').classList.toggle('show', m==='claim');
+  if(m==='all' && expMode==='nday') setExp('custom');
+  applyExpAvail();
+}
+function setExp(m){ expMode=m; applyExpAvail(); }
+function applyExpAvail(){
+  ['long','custom','nday'].forEach(m=>document.getElementById('re-'+m).classList.toggle('on', expMode===m));
+  const isClaim = userMode==='claim';
+  document.getElementById('re-nday').style.display = isClaim ? 'inline-flex' : 'none';
+  document.getElementById('exp-nday-in').style.display = (isClaim && expMode==='nday') ? 'inline-flex' : 'none';
+  document.getElementById('exp-dates').style.display = expMode==='custom' ? 'inline-flex' : 'none';
+  document.getElementById('expTip').classList.toggle('show', isClaim && expMode==='nday');
+}
+
+document.querySelectorAll('.radios[data-group]').forEach(g=>{
+  g.addEventListener('click', e=>{
+    const r = e.target.closest('.radio'); if(!r) return;
+    g.querySelectorAll('.radio').forEach(x=>x.classList.remove('on'));
+    r.classList.add('on');
+  });
+});
+
+/* ===== 保存 ===== */
+function readForm(){
+  const name = document.getElementById('c-name').value.trim();
+  const amount = parseFloat(document.getElementById('c-amount').value);
+  const nstart = parseInt(document.getElementById('c-nstart').value,10);
+  const ndays = parseInt(document.getElementById('c-ndays').value,10);
+  const dstart = document.getElementById('c-dstart').value;
+  const dend = document.getElementById('c-dend').value;
+  const desc = document.getElementById('c-desc').value.trim();
+  const cycle = document.querySelector('.radios[data-group="cycle"] .radio.on').dataset.v;
+  const timeseg = document.querySelector('.radios[data-group="timeseg"] .radio.on').dataset.v;
+  let expOk = true;
+  if(expMode==='nday') expOk = userMode==='claim' && ndays>=1;
+  if(expMode==='custom') expOk = !!dstart && !!dend;
+  document.getElementById('err-name').classList.toggle('show', !name);
+  document.getElementById('err-amount').classList.toggle('show', !(amount>0));
+  document.getElementById('err-exp').classList.toggle('show', !expOk);
+  if(!name || !(amount>0) || !expOk){ showToast('请补全必填项'); return null; }
+  return {name, amount, userMode, expMode, nstart, ndays, dstart, dend, desc, cycle, timeseg};
+}
+function saveCoupon(){
+  const f = readForm(); if(!f) return;
+  const arr = loadData();
+  let c = currentId ? arr.find(x=>x.id===currentId) : null;
+  let isUpdate = !!c;
+  if(isUpdate){
+    Object.assign(c, f);
+    showToast('已更新「'+c.name+'」');
+  } else {
+    currentId = null;
+    c = { id: newId(), code: newCode(), type:'cash', created: new Date().toISOString(), status:'live', claims:0, redeemed:0, ...f };
+    arr.unshift(c);
+    showToast('创建成功「'+c.name+'」' + (c.userMode==='claim' ? '，领券链接已生成' : ''));
+  }
+  saveData(arr);
+  lastCreatedId = c.id;   /* 供列表高亮 */
+  resetForm(false);
+  goScr('home');
+}
+function newId(){ return 'cp' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function newCode(){ const s='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let r=''; for(let i=0;i<6;i++) r+=s[Math.floor(Math.random()*s.length)]; return r; }
+function expText(c){
+  if(c.expMode==='long') return '永久有效';
+  if(c.expMode==='custom') return c.dstart + ' 至 ' + c.dend;
+  return '领取后' + (c.nstart===0?'当天':(' '+c.nstart+' 天')) + '生效 + ' + c.ndays + ' 天';
+}
+function fmtDate(iso){ const d=new Date(iso); const p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+
+  /* ===== 成功页逻辑已移除：保存直跳列表（对齐真实 GPOS） ===== */
+function arr(){ return loadData(); }
+function linkOf(c, ch){ return 'https://m.gpos.co.th/c/' + c.code + (ch ? '?ch='+ch : ''); }
+/* 渠道定义：消息渠道（LINE CRM 口径：目前仅 LINE 一个渠道；短信/邮件/WhatsApp 均不接，门店物料非消息渠道不列入） */
+const CH_DEFS = [['LINE OA 消息','line']];
+function tenantChannels(){
+  try{ const v = JSON.parse(localStorage.getItem('gpos_channels_demo_v1')); if(Array.isArray(v)) return v; }catch(e){}
+  return ['line'];  /* 演示默认：该租户已在消息渠道配置中绑定 LINE 账号 */
+}
+function chRows(c){
+  const open = tenantChannels().filter(k=>k);
+  if(!open.length) return '<tr><td colspan="3" style="color:var(--ink3);">该租户尚未在消息渠道配置中绑定渠道，仅可使用默认链接</td></tr>';
+  return CH_DEFS.filter(([n,k])=>open.includes(k)).map(([n,k])=>
+    '<tr><td>'+n+'</td><td class="url">'+linkOf(c,k)+'</td><td><button class="btn mini" onclick="copyText(this)">复制</button></td></tr>').join('');
+}
+function chNote(){
+  const open = tenantChannels();
+  if(!open.length) return '该租户尚未在「消息渠道管理 › 消息渠道配置」中绑定渠道。';
+  const names = CH_DEFS.filter(([n,k])=>open.includes(k)).map(([n])=>n).join('、');
+  return '仅展示该租户已在消息渠道配置中启用的渠道（当前：'+names+'）；未配置渠道不生成对应链接。';
+}
+
+/* ===== 列表（含筛选） ===== */
+function renderList(){
+  const kw = document.getElementById('f-name').value.trim().toLowerCase();
+  const ft = document.getElementById('f-type').value;
+  const fu = document.getElementById('f-user') ? document.getElementById('f-user').value : '';
+  const fs = document.getElementById('f-status').value;
+  let a = arr();
+  if(kw) a = a.filter(c=>c.name.toLowerCase().includes(kw));
+  if(ft) a = a.filter(c=>(c.type||'cash')===ft);
+  if(fu) a = a.filter(c=>c.userMode===fu);
+  if(fs) a = a.filter(c=>c.status===fs);
+  const body = document.getElementById('list-body');
+  const empty = document.getElementById('list-empty');
+  if(!a.length){ body.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  const TYPE_TXT = {cash:'代金券', discount:'折扣券', goods:'商品兑换券'};
+  const ST = {live:['live','进行中'], notstart:['notstart','未开始'], ended:['ended','已结束']};
+  body.innerHTML = a.map(c=>{
+    const live = c.status==='live';
+    const isNew = c.id === lastCreatedId;
+    const [scls, stxt] = ST[c.status] || ST.live;
+    return '<tr'+(isNew?' class="fresh"':'')+'><td class="name">'+esc(c.name)+(isNew?' <span class="tag new">刚创建</span>':'')+'</td>'
+      +'<td>'+(TYPE_TXT[c.type||'cash']||'代金券')+'</td>'
+      +'<td>'+(c.userMode==='claim'?'会员领取':'全部用户')+'</td>'
+      +'<td>฿'+c.amount+'</td>'
+      +'<td>'+fmtDate(c.created)+'</td>'
+      +'<td><span class="tag '+scls+'">'+stxt+'</span></td>'
+      +'<td>'+(c.redeemed||0)+'</td>'
+      +'<td>'+(c.userMode==='claim'?c.claims:'—')+'</td>'
+      +'<td>'+expText(c)+'</td>'
+      +'<td>'
+      +'<span class="op" onclick="openDetail(\''+c.id+'\')">查看</span>'
+      +(live && c.userMode==='claim' ? '<span class="op" onclick="openLinks(\''+c.id+'\')">领券链接</span>' : '')
+      +(live ? '<span class="op" onclick="editCoupon(\''+c.id+'\')">编辑</span><span class="op warn" onclick="endCoupon(\''+c.id+'\')">结束</span>'
+             : '<span class="op danger" onclick="delCoupon(\''+c.id+'\')">删除</span>')
+      +'</td></tr>';
+  }).join('');
+  if(lastCreatedId){
+    const tr = body.querySelector('tr.fresh');
+    if(tr) tr.scrollIntoView({block:'center'});
+    setTimeout(()=>{ lastCreatedId=null; const t=body.querySelector('tr.fresh'); if(t){ t.classList.remove('fresh'); const tag=t.querySelector('.tag.new'); if(tag) tag.remove(); } }, 6000);
+  }
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+['f-name','f-type','f-user','f-status'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', renderList);
+  document.getElementById(id).addEventListener('change', renderList);
+});
+
+/* ===== 领券链接弹层 ===== */
+function openLinks(id){
+  const c = arr().find(x=>x.id===id); if(!c) return;
+  let mask = document.getElementById('link-mask');
+  if(!mask){
+    mask = document.createElement('div'); mask.id='link-mask';
+    mask.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:98;';
+    mask.innerHTML = '<div style="width:520px;max-width:92vw;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.2);">'
+      +'<div style="padding:16px 20px;border-bottom:1px solid var(--bd2);display:flex;align-items:center;justify-content:space-between;">'
+      +'<div style="font-size:16px;font-weight:600;color:var(--ink);" id="lk-title"></div>'
+      +'<span style="cursor:pointer;color:var(--ink3);font-size:18px;line-height:1;" onclick="closeLinks()">×</span></div>'
+      +'<div style="padding:18px 20px 8px;" id="lk-body"></div>'
+      +'<div style="padding:12px 20px 18px;"><div class="ctip show" style="display:block">将链接粘贴到消息内容中，用户点击即可领取；会员未登录时先进登录/注册，领取后券入个人账户。链接为演示稿生成（非真实环境）。</div></div>'
+      +'</div>';
+    document.body.appendChild(mask);
+    mask.addEventListener('click', e=>{ if(e.target===mask) closeLinks(); });
+  }
+  document.getElementById('lk-title').innerHTML = '领券链接 · ' + esc(c.name);
+  const hasCh = tenantChannels().length > 0;
+  document.getElementById('lk-body').innerHTML =
+    '<div class="flabel" style="margin-bottom:4px;">默认领券链接（不带渠道参数）</div>'
+    +'<div class="link-row"><div class="link-val" style="max-width:100%">' + linkOf(c,'') + '</div><button class="btn mini" onclick="copyText(this)">复制</button></div>'
+    +(hasCh
+      ? '<div class="flabel" style="margin:14px 0 4px;">按消息渠道（仅租户已配置渠道 · <code>?ch=</code> 仅作数据留存）</div>'
+        +'<table class="ch-table"><thead><tr><th style="width:110px">渠道</th><th>链接</th><th style="width:78px">操作</th></tr></thead><tbody>' + chRows(c) + '</tbody></table>'
+        +'<div style="font-size:12px;color:var(--ink3);margin-top:8px;">' + chNote() + '</div>'
+      : '<div class="vtip" style="margin-top:12px;">该租户尚未在「消息渠道管理 › 消息渠道配置」中绑定渠道，仅提供默认领券链接。</div>');
+  mask.style.display='flex';
+}
+function closeLinks(){ const m=document.getElementById('link-mask'); if(m) m.style.display='none'; }
+
+/* ===== 详情 ===== */
+function openDetail(id){
+  detailId = id;
+  const c = arr().find(x=>x.id===id); if(!c) return;
+  const stTag = {live:'<span class="tag live">进行中</span>', notstart:'<span class="tag notstart">未开始</span>', ended:'<span class="tag ended">已结束</span>'};
+  document.getElementById('dt-name').innerHTML = esc(c.name) + ' ฿' + c.amount + ' 代金券 ' + (stTag[c.status] || stTag.live);
+  document.getElementById('dt-rows').innerHTML = [
+    ['券号（内部ID）', c.id],
+    ['优惠券类型', {cash:'代金券',discount:'折扣券',goods:'商品兑换券'}[c.type||'cash'] || '代金券'],
+    ['参与用户', c.userMode==='claim'?'会员领取':'全部用户'],
+    ['使用有效期', expText(c)],
+    ['可用周期', c.cycle],
+    ['可用时间段', c.timeseg],
+    ['创建时间', fmtDate(c.created)],
+    ['已核销数量', c.redeemed||0],
+    ['已领取数量', c.userMode==='claim' ? c.claims : '—'],
+    ['优惠券说明', c.desc || '—']
+  ].map(([k,v])=>'<tr><th style="width:150px">'+k+'</th><td>'+esc(v)+'</td></tr>').join('');
+  const isClaim = c.userMode==='claim';
+  document.getElementById('dt-linksec-title').style.display = isClaim ? 'flex' : 'none';
+  document.getElementById('dt-linksec').style.display = isClaim ? 'block' : 'none';
+  if(isClaim){
+    document.getElementById('dt-link').textContent = linkOf(c,'');
+    const hasCh = tenantChannels().length > 0;
+    document.getElementById('dt-chwrap').style.display = hasCh ? 'block' : 'none';
+    if(hasCh) document.getElementById('dt-chlinks').innerHTML = chRows(c);
+    let tip = document.getElementById('dt-tip');
+    if(!tip){ tip = document.createElement('div'); tip.id='dt-tip'; tip.className='vtip'; document.getElementById('dt-linksec').prepend(tip); }
+    tip.style.display = c.status==='live' ? 'none' : 'block';
+    tip.textContent = '券已人工结束：链接已失效，未使用个人券转「已失效」不可核销。';
+  }
+  document.getElementById('dt-end-btn').style.display = c.status==='live' ? 'inline-block' : 'none';
+  goScr('detail');
+}
+
+/* ===== 编辑回显 ===== */
+function editCoupon(id){
+  const c = arr().find(x=>x.id===id); if(!c) return;
+  currentId = id;
+  document.getElementById('c-name').value = c.name;
+  document.getElementById('c-amount').value = c.amount;
+  document.getElementById('c-nstart').value = String(c.nstart);
+  document.getElementById('c-ndays').value = c.ndays;
+  document.getElementById('c-dstart').value = c.dstart || '';
+  document.getElementById('c-dend').value = c.dend || '';
+  document.getElementById('c-desc').value = c.desc || '';
+  syncDescCount();
+  setUser(c.userMode); setExp(c.expMode);
+  document.querySelectorAll('.radios[data-group="cycle"] .radio').forEach(r=>r.classList.toggle('on', r.dataset.v===c.cycle));
+  document.querySelectorAll('.radios[data-group="timeseg"] .radio').forEach(r=>r.classList.toggle('on', r.dataset.v===c.timeseg));
+  document.getElementById('btn-save').textContent = '保存修改';
+  document.getElementById('crumb-tail').textContent = '编辑（' + esc(c.name) + '）';
+  goScr('create');
+}
+
+/* ===== 结束 / 删除 ===== */
+function endCoupon(id){
+  const a = arr(); const c = a.find(x=>x.id===id); if(!c) return;
+  c.status='ended'; saveData(a);
+  showToast('已结束「'+c.name+'」：链接失效、未使用个人券转已失效');
+  renderList();
+  if(detailId===id) openDetail(id); else goScr('home');
+}
+function delCoupon(id){
+  const a = arr(); const c = a.find(x=>x.id===id); if(!c) return;
+  saveData(a.filter(x=>x.id!==id));
+  if(currentId===id) currentId=null;
+  showToast('已删除「'+c.name+'」（演示数据）');
+  if(detailId===id) goScr('home');
+  renderList();
+}
+
+/* ===== 表单工具 ===== */
+function startCreate(){ resetForm(false); goScr('create'); }
+function resetForm(toast){
+  currentId=null;
+  ['c-name','c-amount','c-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('c-nstart').value='0';
+  document.getElementById('c-ndays').value='30';
+  document.getElementById('c-dstart').value=''; document.getElementById('c-dend').value='';
+  setUser('claim'); setExp('nday');
+  document.querySelectorAll('.radios[data-group="cycle"] .radio').forEach((r,i)=>r.classList.toggle('on', i===0));
+  document.querySelectorAll('.radios[data-group="timeseg"] .radio').forEach((r,i)=>r.classList.toggle('on', i===0));
+  ['err-name','err-amount','err-exp'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  document.getElementById('btn-save').textContent='保存';
+  document.getElementById('crumb-tail').textContent='基础信息';
+  syncDescCount();
+  if(toast) showToast('表单已清空');
+}
+function syncDescCount(){ document.getElementById('desc-n').textContent = document.getElementById('c-desc').value.length; }
+document.getElementById('c-desc').addEventListener('input', syncDescCount);
+
+/* ===== 通用 ===== */
+function goScr(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById('scr-'+id).classList.add('on');
+  if(id==='home') renderList();
+  document.querySelector('.main').scrollTop = 0;
+  if(!persistent) showToast('当前环境不支持持久化：数据仅本次会话有效');
+}
+function showToast(msg){
+  const t=document.getElementById('okToast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1600);
+}
+function copyText(btn){
+  const row = btn.parentElement;
+  const val = row.querySelector('.link-val') ? row.querySelector('.link-val').textContent
+            : (btn.closest('tr') ? btn.closest('tr').querySelector('.url').textContent : '');
+  const done = ()=>{ const old=btn.textContent; btn.textContent='已复制'; btn.classList.add('done');
+    setTimeout(()=>{btn.textContent=old; btn.classList.remove('done');},1500); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(val).then(done).catch(()=>{ legacyCopy(val); done(); });
+  } else { legacyCopy(val); done(); }
+  showToast('链接已复制：' + val);
+}
+function legacyCopy(text){
+  const ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta);
+  ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta);
+}
+
+/* ===== toast 委托（data-toast） ===== */
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-toast]');
+  if(el && !e.target.closest('[onclick]')){ showToast(el.getAttribute('data-toast')); }
+});
+
+/* ===== 初始化 ===== */
+applyExpAvail();
+renderList();
+const st = new URLSearchParams(location.search).get('state');
+if(st==='home') goScr('home');
+</script>
+</body>
+</html>
