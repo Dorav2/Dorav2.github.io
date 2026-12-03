@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员券 · 领券到查券 全场景交互原型（合并版）</title>
+<style>
+  :root{
+    --bg:#F7F8FA; --card:#FFFFFF;
+    --text-1:#1A1A1A; --text-2:#666666; --text-3:#999999;
+    --accent:#C85A37; --accent-soft:#FADCC8;
+    --rank-grad:linear-gradient(90deg,#FADCC8,#F2C6A8);
+    --divider:#EEEEEE; --radius:14px;
+    --muted:#B0B0B0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif;}
+  body{background:#E9EBEE;display:flex;justify-content:center;align-items:flex-start;gap:32px;padding:24px 0;flex-wrap:wrap;}
+
+  .phone{width:375px;height:812px;background:var(--bg);border-radius:36px;overflow:hidden;position:relative;box-shadow:0 12px 40px rgba(0,0,0,.18);border:6px solid #1c1c1e;flex:none;}
+  .phone .screen{height:100%;overflow-y:auto;scrollbar-width:none;position:relative;}
+  .phone .screen::-webkit-scrollbar{display:none;}
+  .phone-label{text-align:center;font-size:13px;color:#555;margin-top:8px;font-weight:600;line-height:1.6;}
+
+  .scr{display:none;}
+  .scr.show{display:block;}
+
+  /* ===== 顶部 ===== */
+  .vp-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px;}
+  .vp-head h1{font-size:19px;font-weight:700;color:var(--text-1);}
+  .back{color:var(--text-2);font-size:22px;line-height:1;cursor:pointer;padding:4px 6px 4px 0;}
+
+  .profile{display:flex;align-items:center;gap:12px;padding:10px 20px 14px;cursor:pointer;}
+  .avatar{width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;flex:none;}
+  .p-info{flex:1;}
+  .p-name{font-size:17px;font-weight:600;color:var(--text-1);}
+  .p-tel{font-size:12px;color:var(--text-3);margin-top:2px;}
+  .p-arrow{color:#C9C9C9;font-size:18px;}
+  .rank-card{margin:0 16px 12px;background:var(--rank-grad);border-radius:var(--radius);padding:16px 18px;cursor:pointer;}
+  .rank-title{font-size:15px;font-weight:600;color:#7A4A2B;}
+  .rank-sub{font-size:12px;color:#A0725A;margin-top:4px;}
+  .assets{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);display:flex;padding:16px 8px;}
+  .asset{flex:1;text-align:center;position:relative;background:none;border:none;}
+  .asset+.asset::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:1px;height:60%;background:var(--divider);}
+  .a-val{font-size:18px;font-weight:700;color:var(--text-1);}
+  .a-val.accent{color:var(--accent);}
+  .a-lab{font-size:12px;color:var(--text-3);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:2px;}
+  .asset[data-go]{cursor:pointer;}
+  .asset[data-go]:active{opacity:.7;}
+  .list{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);}
+  .li{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-size:14px;color:var(--text-1);cursor:pointer;}
+  .li+.li{border-top:1px solid var(--divider);}
+  .li .val{color:var(--text-3);font-size:13px;}
+  .store{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);padding:14px 18px;font-size:14px;color:var(--text-1);cursor:pointer;}
+  .tabbar{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--divider);display:flex;padding:8px 0 calc(10px + env(safe-area-inset-bottom));z-index:10;}
+  .tab{flex:1;text-align:center;font-size:11px;color:var(--text-3);cursor:pointer;}
+  .tab.on{color:var(--accent);font-weight:600;}
+
+  /* ===== 场景导航（侧栏卡片） ===== */
+  .scene-bar{background:#fff;border:1px solid #E3E6E8;border-radius:12px;padding:14px 16px;}
+  .scene-cur{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--accent);}
+  .scene-cur .badge{background:var(--accent);color:#fff;border-radius:6px;font-size:10.5px;padding:2px 7px;letter-spacing:.5px;flex:none;}
+  .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+  .sc-btn{border:1px solid #E8D8C0;background:#fff;color:#8A6A2B;font-size:11.5px;border-radius:14px;padding:5px 11px;cursor:pointer;flex:none;}
+  .sc-btn:active{opacity:.8;}
+  .sc-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+  .sc-group{width:100%;font-size:10.5px;color:#8A6A4A;font-weight:600;margin:2px 0 4px;}
+  .sc-group.warn{color:#B07D2E;}
+  .sc-btn.err{border-color:#F0D8C8;color:#B05A2E;}
+  .sc-btn.err.on{background:#B05A2E;border-color:#B05A2E;color:#fff;}
+
+  /* ===== 异常落地页（灰色券面） ===== */
+  .lp-hero.dead{background:linear-gradient(135deg,#E7DFD8,#D8CCC2);color:#A99E94;box-shadow:none;}
+  .lp-hero.dead .amt{color:#A99E94;}
+  .lp-state{text-align:center;margin-top:14px;}
+  .lp-state .ic{font-size:30px;display:block;margin-bottom:6px;}
+  .lp-state .t{font-size:16px;font-weight:700;color:var(--text-1);}
+  .lp-state .d{font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.7;}
+
+  /* ===== 落地页 ===== */
+  .lp{padding:56px 24px 30px;}
+  .lp-hero{border-radius:16px;background:linear-gradient(135deg,#F7C9A8,#EE9F6E);color:#fff;padding:26px 22px;text-align:center;box-shadow:0 8px 24px rgba(238,159,110,.35);}
+  .lp-hero .brand{font-size:12px;opacity:.9;letter-spacing:2px;}
+  .lp-hero .amt{font-size:44px;font-weight:800;margin:8px 0 2px;}
+  .lp-hero .amt .u{font-size:18px;font-weight:600;margin-left:3px;}
+  .lp-hero .cond{font-size:14px;opacity:.95;}
+  .lp-name{text-align:center;font-size:18px;font-weight:700;color:var(--text-1);margin-top:18px;}
+  .lp-rules{background:var(--card);border-radius:var(--radius);padding:16px 18px;margin-top:14px;font-size:12.5px;color:var(--text-2);line-height:2;}
+  .lp-rules b{color:var(--text-1);font-weight:600;}
+  .lp-rules .r-row{display:flex;justify-content:space-between;}
+  .lp-rules .r-row span:last-child{color:var(--text-3);}
+  .lp-store{background:var(--card);border-radius:var(--radius);padding:14px 18px;margin-top:12px;font-size:13px;color:var(--text-1);display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .lp-store .chev{color:#C9C9C9;}
+  .lp-logged-bar{background:var(--card);border-radius:10px;margin:12px 24px 0;padding:10px 16px;font-size:12px;color:var(--text-2);display:none;align-items:center;gap:8px;}
+  .lp-logged-bar.show{display:flex;}
+  .lp-logged-bar .avatar{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;}
+  .lp-src{position:absolute;top:14px;left:16px;font-size:11px;color:#fff;background:rgba(0,0,0,.28);border-radius:10px;padding:3px 10px;}
+  .btn-primary{width:100%;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:700;border-radius:24px;padding:15px 0;cursor:pointer;box-shadow:0 6px 18px rgba(200,90,55,.35);}
+  .btn-primary:active{opacity:.85;}
+  .btn-primary[disabled]{background:#EDEDED;color:#B0B0B0;box-shadow:none;cursor:default;}
+  .lp-tip{text-align:center;font-size:11px;color:var(--text-3);margin-top:12px;line-height:1.7;}
+
+  /* ===== 登录页 ===== */
+  .lg{padding:24px 28px 30px;}
+  .lg-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 8px;}
+  .lg-head h1{font-size:19px;font-weight:700;color:var(--text-1);}
+  .lg-back2{color:var(--text-2);font-size:22px;line-height:1;cursor:pointer;padding:4px 6px 4px 0;}
+  .lg-title{font-size:24px;font-weight:700;color:var(--text-1);margin-top:18px;}
+  .lg-sub{font-size:12.5px;color:var(--text-3);margin-top:8px;line-height:1.6;}
+  .lg-back{position:absolute;top:16px;left:20px;color:var(--text-2);font-size:22px;cursor:pointer;line-height:1;}
+  .field{background:var(--card);border-radius:12px;padding:0 16px;margin-top:16px;display:flex;align-items:center;}
+  .field input{border:none;outline:none;flex:1;font-size:15px;color:var(--text-1);padding:15px 0;background:transparent;}
+  .field input::placeholder{color:#C4C4C4;}
+  .code-btn{border:none;background:transparent;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;flex:none;}
+  .code-btn[disabled]{color:#B0B0B0;cursor:default;}
+  .agreement{display:flex;align-items:flex-start;gap:8px;margin-top:16px;font-size:11.5px;color:var(--text-3);line-height:1.7;}
+  .agreement .box{width:16px;height:16px;border:1.5px solid #C9C9C9;border-radius:4px;flex:none;margin-top:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;}
+  .agreement .box.on{background:var(--accent);border-color:var(--accent);}
+  .agreement a{color:var(--accent);text-decoration:none;}
+  .switchline{text-align:center;font-size:12.5px;color:var(--text-3);margin-top:18px;}
+  .switchline b{color:var(--accent);font-weight:600;cursor:pointer;}
+
+  /* ===== 成功页 ===== */
+  .ok{padding:36px 24px 30px;text-align:center;}
+  .ok-badge{width:72px;height:72px;border-radius:50%;background:#E8F6EC;color:#3F9B5C;font-size:34px;line-height:72px;margin:0 auto;}
+  .ok-title{font-size:20px;font-weight:700;color:var(--text-1);margin-top:18px;}
+  .ok-sub{font-size:12.5px;color:var(--text-3);margin-top:6px;}
+  .ok-card{background:var(--card);border-radius:var(--radius);margin-top:22px;padding:18px;display:flex;align-items:center;gap:14px;text-align:left;}
+  .ok-card .amt{font-size:26px;font-weight:800;color:var(--accent);width:72px;text-align:center;flex:none;}
+  .ok-card .info{flex:1;font-size:12.5px;color:var(--text-2);line-height:1.8;}
+  .ok-card .info b{color:var(--text-1);font-size:14px;display:block;}
+  .ok-btns{display:flex;gap:12px;margin-top:24px;}
+  .ok-btn{flex:1;border:none;border-radius:24px;padding:14px 0;font-size:15px;font-weight:600;cursor:pointer;}
+  .ok-btn.primary{background:var(--accent);color:#fff;}
+  .ok-btn.plain{background:#F5F5F5;color:var(--text-2);}
+
+  /* ===== 可领取（会员中心） ===== */
+  .claim-sec{margin:6px 16px 12px;}
+  .sec-title{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--text-1);padding:4px 4px 10px;}
+  .sec-title .dot{width:6px;height:16px;border-radius:3px;background:var(--accent);}
+  .claim-card{background:var(--card);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:10px;}
+  .claim-card+.claim-card{margin-top:10px;}
+  .c-face{width:88px;height:60px;border-radius:10px;background:linear-gradient(135deg,#F7C9A8,#EE9F6E);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;position:relative;overflow:hidden;}
+  .c-face::before,.c-face::after{content:"";position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.5);transform:scaleY(.5);}
+  .c-face::before{top:9px;} .c-face::after{bottom:9px;}
+  .cf-amt{font-size:19px;font-weight:700;line-height:1.1;}
+  .cf-cond{font-size:10px;opacity:.92;margin-top:3px;}
+  .claim-card.gone .c-face{background:linear-gradient(135deg,#F2EAE4,#E7DCD3);color:#B7ABA0;}
+  .c-info{flex:1;min-width:0;}
+  .c-name{font-size:14px;font-weight:600;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .claim-card.gone .c-name{color:var(--text-2);}
+  .c-meta{font-size:11px;color:var(--text-3);margin-top:5px;line-height:1.5;}
+  .c-meta .hot{color:var(--accent);}
+  .btn-claim{flex:none;background:var(--accent);color:#fff;font-size:13px;font-weight:600;border:none;border-radius:999px;padding:9px 20px;cursor:pointer;}
+  .btn-claim:active{opacity:.85;}
+  .btn-claim:disabled{background:#E5E0DC;color:#B0B0B0;cursor:default;}
+  .btn-claim.small{padding:7px 16px;font-size:12px;}
+
+  /* ===== 券包 ===== */
+  .vp-tabs{display:flex;margin:0 16px 10px;background:var(--card);border-radius:12px;padding:4px;}
+  .vp-tab{flex:1;text-align:center;font-size:12px;color:var(--text-3);padding:8px 0;border-radius:9px;cursor:pointer;position:relative;}
+  .vp-tab.on{color:var(--accent);font-weight:600;background:var(--accent-soft);}
+  .vp-tab .n{font-size:11px;margin-left:2px;}
+  .vp-hint{margin:0 16px 12px;font-size:11.5px;color:var(--text-3);line-height:1.6;}
+  .pane{display:none;}
+  .pane.on{display:block;}
+  .vc{background:var(--card);border-radius:var(--radius);display:flex;align-items:stretch;margin-bottom:10px;overflow:hidden;cursor:pointer;}
+  .vc:active{opacity:.8;}
+  .vc-l{width:100px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#FBF3ED;padding:16px 6px;}
+  .vc-l .amt{font-size:21px;font-weight:700;color:#B4552E;line-height:1.1;}
+  .vc-l .cond{font-size:10px;color:var(--text-3);margin-top:4px;}
+  .vc-l.used{background:#F4F4F4;} .vc-l.used .amt{color:#B0B0B0;}
+  .vc-l.exp{background:#F2EDEA;} .vc-l.exp .amt{color:#C0B2A8;}
+  .vc-l.inv{background:#F2F2F2;} .vc-l.inv .amt{color:#B8B8B8;}
+  .vc-mid{width:1px;background:var(--divider);margin:14px 0;position:relative;flex:none;}
+  .vc-mid::before,.vc-mid::after{content:"";position:absolute;left:-4px;width:8px;height:8px;border-radius:50%;background:var(--bg);}
+  .vc-mid::before{top:-7px;} .vc-mid::after{bottom:-7px;}
+  .vc-r{flex:1;padding:13px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0;}
+  .vc-name{font-size:14px;font-weight:600;color:var(--text-1);}
+  .vc-cond{font-size:11px;color:var(--text-3);margin-top:4px;}
+  .vc-exp{font-size:11px;color:#B4552E;margin-top:3px;}
+  .vc-exp.dead{color:var(--text-3);}
+  .btn-use{flex:none;align-self:center;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border:none;border-radius:999px;padding:7px 14px;cursor:pointer;margin-right:10px;}
+  .vc-arr{display:flex;align-items:center;color:#C9C9C9;font-size:16px;padding-right:14px;flex:none;}
+  .vc .badge-new{display:inline-block;font-size:10px;color:#B4552E;background:#FCEDE4;border-radius:4px;padding:2px 6px;margin-left:6px;font-weight:500;}
+  .empty-state{background:var(--card);border-radius:var(--radius);margin:0 16px 20px;padding:36px 0;text-align:center;color:var(--text-3);font-size:13px;}
+
+  /* ===== 券详情 ===== */
+  .dt-card{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);display:flex;align-items:stretch;overflow:hidden;cursor:pointer;}
+  .dt-info{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);}
+  .dt-row{display:flex;justify-content:space-between;align-items:center;padding:13px 18px;font-size:13px;color:var(--text-1);}
+  .dt-row+.dt-row{border-top:1px solid var(--divider);}
+  .dt-row .k{color:var(--text-3);font-size:12px;flex:none;}
+  .dt-row .v{text-align:right;}
+  .dt-rule{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);padding:14px 18px;}
+  .dt-rule h3{font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:8px;}
+  .dt-rule p{font-size:11.5px;color:var(--text-3);line-height:1.8;}
+  .dt-foot{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--divider);padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;z-index:10;}
+  .dt-foot .btn-primary{width:auto;flex:1;font-size:15px;padding:13px 0;box-shadow:none;}
+  .btn-ghost{flex:none;background:#fff;color:var(--text-2);font-size:14px;border:1px solid #DDD;border-radius:24px;padding:13px 18px;cursor:pointer;}
+
+  /* ===== 门店列表 ===== */
+  .st-head{padding:18px 20px 6px;}
+  .st-head h1{font-size:19px;font-weight:700;color:var(--text-1);}
+  .st-sub{font-size:11.5px;color:var(--text-3);padding:0 20px 12px;line-height:1.6;}
+  .st-card{margin:0 16px 10px;background:var(--card);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:12px;}
+  .st-ic{width:42px;height:42px;border-radius:10px;background:#F6EDE6;color:#B4552E;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;}
+  .st-info{flex:1;min-width:0;}
+  .st-name{font-size:14px;font-weight:600;color:var(--text-1);}
+  .st-addr{font-size:11px;color:var(--text-3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .st-go{background:var(--accent-soft);color:#B4552E;font-size:12px;font-weight:600;border:none;border-radius:999px;padding:7px 14px;cursor:pointer;flex:none;}
+
+  /* ===== 异店弹窗 ===== */
+  .mask{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:5;}
+  .mask.show{display:flex;}
+  .dialog{width:300px;background:#fff;border-radius:18px;padding:22px 20px 16px;text-align:center;}
+  .dlg-ic{font-size:34px;margin-bottom:8px;}
+  .dlg-title{font-size:16px;font-weight:600;color:var(--text-1);}
+  .dlg-sub{font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.7;}
+  .dlg-btns{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+  .dlg-btn{border:none;border-radius:12px;padding:11px 0;font-size:14px;cursor:pointer;}
+  .dlg-btn.main{background:var(--accent);color:#fff;font-weight:600;}
+  .dlg-btn.sub{background:#F5F5F5;color:var(--text-2);}
+  .dlg-close{font-size:12px;color:var(--text-3);margin-top:10px;cursor:pointer;}
+
+  .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:110px;background:rgba(0,0,0,.78);color:#fff;font-size:13px;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;white-space:nowrap;}
+  .toast.show{opacity:1;}
+  .moved{animation:movein .45s ease;}
+  @keyframes movein{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+  /* ===== 侧栏 ===== */
+  .flow{width:300px;flex:none;display:flex;flex-direction:column;gap:10px;}
+  .flow h2{font-size:15px;font-weight:700;color:#333;margin-bottom:2px;}
+  .steps{background:#fff;border-radius:12px;border:1px solid #E3E6E8;padding:14px 16px;font-size:12.5px;color:#555;line-height:2;}
+  .steps b{color:var(--accent);}
+  .note{background:#FFF9F2;border:1px solid #F2DCC2;border-radius:12px;padding:14px 16px;font-size:12.5px;color:#8A6A4A;line-height:1.8;}
+  .note b{color:#7A4A2B;}
+  .reset{border:1px solid #F3C6C6;color:#C85A37;background:#fff;border-radius:12px;padding:10px;font-size:13px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<!-- ===== 单台手机 · 全场景（场景条移至侧栏，手机为纯 UI） ===== -->
+<div>
+  <div class="phone">
+    <div class="screen">
+
+      <!-- A/E: 落地页 -->
+      <div class="scr show" id="pageLp">
+        <span class="lp-src" id="srcBadge">来自 LINE 消息</span>
+        <div class="lp-hero">
+          <div class="brand">SUNMAX · 泰好食 POS</div>
+          <div class="amt">฿50<span class="u">代金券</span></div>
+          <div class="cond">消费满 ฿200 可用</div>
+        </div>
+        <div class="lp-name">新客欢迎券</div>
+        <div class="lp-rules">
+          <div class="r-row"><b>有效期</b><span>2026/11/20 – 12/31</span></div>
+          <div class="r-row"><b>适用门店</b><span>全部门店（3 家）</span></div>
+          <div class="r-row"><b>使用条件</b><span>单笔消费满 ฿200 抵扣 ฿50</span></div>
+        </div>
+        <div class="lp-store" data-toast="适用门店列表（见 G 场景门店页）">
+          <span>适用门店（3 家）</span><span class="chev">›</span>
+        </div>
+        <div class="lp-logged-bar" id="loggedBar"><div class="avatar">W</div><span>已登录 · 139****8821</span></div>
+        <div class="lp-foot" style="margin-top:26px;padding:0 24px">
+          <button class="btn-primary" id="claimBtn" onclick="onClaim()">立即领取</button>
+          <div class="lp-tip">未登录可先浏览券面 · 领取需登录会员<br>每人限领 1 张 · 剩余 86 张，先到先得</div>
+        </div>
+      </div>
+
+      <!-- B: 登录/注册 -->
+      <div class="scr" id="pageLogin">
+        <div class="lg-head"><h1>会员登录</h1><span style="font-size:11px;color:var(--text-3)">领券需登录</span></div>
+        <div class="lg">
+        <div class="lg-title">登录 / 注册</div>
+        <div class="lg-sub">已是会员直接登录；新手机号将自动注册为会员<br>（复用现有 H5 会员登录页 · 手机号+验证码 / Login with LINE）</div>
+        <div class="field">
+          <input id="phone" type="tel" maxlength="10" placeholder="请输入手机号" value="13900008821">
+        </div>
+        <div class="field">
+          <input id="code" type="tel" maxlength="6" placeholder="请输入验证码">
+          <button class="code-btn" id="sendCode" onclick="sendCode()">获取验证码</button>
+        </div>
+        <div class="agreement">
+          <div class="box on" id="agree" onclick="toggleAgree()"></div>
+          <span>我已阅读并同意<a>《会员服务条款》</a>与<a>《隐私政策》</a>，未注册手机号将自动注册为会员</span>
+        </div>
+        <button class="btn-primary" style="margin-top:26px" onclick="login()">登录 / 注册并领取</button>
+        <div class="switchline">遇到问题？<b onclick="toast('请联系门店店员协助')">联系门店</b><b style="margin-left:14px" onclick="backToLp()">‹ 返回落地页</b></div>
+        </div>
+      </div>
+
+      <!-- C: 领取成功 -->
+      <div class="scr" id="pageOk">
+        <div class="lg-head"><h1>领取结果</h1><span style="font-size:11px;color:var(--text-3)">新客欢迎券</span></div>
+        <div class="ok">
+        <div class="ok-badge">✓</div>
+        <div class="ok-title">领取成功</div>
+        <div class="ok-sub">券已存入「我的代金券」</div>
+        <div class="ok-card">
+          <div class="amt">฿50</div>
+          <div class="info"><b>新客欢迎券</b>消费满 ฿200 可用 · 全部门店<br>2026/11/20 – 12/31</div>
+        </div>
+        <div class="ok-sub" style="margin-top:12px">已存入 139****8821 的券包</div>
+        <div class="ok-btns">
+          <button class="ok-btn plain" onclick="goVpFromOk()">查看我的券包</button>
+          <button class="ok-btn primary" data-toast="去使用：进入扫码点餐（④核销域，见 G/H 场景）">去使用</button>
+        </div>
+        </div>
+      </div>
+
+      <!-- F 入口: 我的 -->
+      <div class="scr" id="pageMine">
+        <div class="vp-head"><h1>我的</h1></div>
+        <div class="profile">
+          <div class="avatar">张</div>
+          <div class="p-info"><div class="p-name">张三</div><div class="p-tel">+66 81 234 5678</div></div>
+          <span class="p-arrow">›</span>
+        </div>
+        <div class="rank-card"><div class="rank-title">暂无等级</div><div class="rank-sub">关联之后，享更多权益</div></div>
+        <div class="assets">
+          <div class="asset" data-toast="积分（原型范围外）"><div class="a-val">0</div><div class="a-lab">积分</div></div>
+          <div class="asset" data-toast="储值余额（原型范围外）"><div class="a-val">฿ 0.00</div><div class="a-lab">储值余额</div></div>
+          <button class="asset" data-go="vp"><div class="a-val accent" id="asset-count">0 张</div><div class="a-lab">代金券 <span style="font-size:10px">›</span></div></button>
+        </div>
+        <div class="list">
+          <div class="li">切换语言 <span class="val">ภาษาไทย</span></div>
+          <div class="li">就餐人数 <span class="val">2</span></div>
+          <div class="li">就餐类型 <span class="val">堂食</span></div>
+        </div>
+        <div class="store">门店信息</div>
+        <div style="height:70px"></div>
+      </div>
+
+      <!-- F/G: 我的代金券（可领取+券包） -->
+      <div class="scr" id="pageVp">
+        <div class="vp-head">
+          <div style="display:flex;align-items:center;gap:10px"><span class="back" id="vpBack" data-go="mine">‹</span><h1>我的代金券</h1></div>
+        </div>
+        <div class="claim-sec">
+          <div class="sec-title"><span class="dot"></span>可领取</div>
+          <div id="claimList"></div>
+        </div>
+        <div class="vp-tabs" id="vpTabs"></div>
+        <div class="vp-hint" id="vpHint"></div>
+        <div style="margin:0 16px 20px" id="vpPanes"></div>
+      </div>
+
+      <!-- 券详情 -->
+      <div class="scr" id="pageDetail">
+        <div class="vp-head">
+          <div style="display:flex;align-items:center;gap:10px"><span class="back" data-go="vp">‹</span><h1>券详情</h1></div>
+        </div>
+        <div id="dtBody"></div>
+        <div style="height:90px"></div>
+        <div class="dt-foot">
+          <button class="btn-ghost" data-toast="本期不支持转赠（示意）">转赠</button>
+          <button class="btn-primary" data-go="stores">去使用</button>
+        </div>
+      </div>
+
+      <!-- 门店列表 -->
+      <div class="scr" id="pageStores">
+        <div class="st-head">
+          <div style="display:flex;align-items:center;gap:10px"><span class="back" data-go="detail">‹</span><h1>选择适用门店</h1></div>
+        </div>
+        <div class="st-sub">该券可在此处使用。门店顺序按商家设置排列，不使用定位。</div>
+        <div id="stBody"></div>
+        <div style="height:30px"></div>
+      </div>
+
+      <!-- X1~X4: 异常落地页 -->
+      <div class="scr" id="pageLpErr">
+        <div class="lp">
+          <div class="lp-hero dead" id="errHero">
+            <div class="brand">SUNMAX · 泰好食 POS</div>
+            <div class="amt">฿50<span class="u">代金券</span></div>
+            <div class="cond">消费满 ฿200 可用</div>
+          </div>
+          <div class="lp-name" id="errName">新客欢迎券</div>
+          <div class="lp-state" id="errState">
+            <span class="ic">⏹</span>
+            <span class="t">该券已结束</span>
+            <span class="d" style="display:block">商户已结束此券的发放，链接不再有效。<br>如需优惠请关注商家后续活动。</span>
+          </div>
+          <div class="lp-rules" id="errRules">
+            <div class="r-row"><b>有效期</b><span>2026/11/20 – 12/31</span></div>
+            <div class="r-row"><b>适用门店</b><span>全部门店（3 家）</span></div>
+          </div>
+          <div class="lp-foot" style="margin-top:22px;padding:0">
+            <button class="btn-primary" disabled id="errBtn">无法领取</button>
+            <div class="lp-tip" id="errTip">了解其他优惠请前往会员中心</div>
+            <div style="text-align:center;margin-top:14px"><b style="color:var(--accent);font-size:13px;cursor:pointer" onclick="gotoScene('F')">前往会员中心 ›</b></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- H: 点餐页+异店弹窗 -->
+      <div class="scr" id="pageOrder">
+        <div class="vp-head">
+          <div style="display:flex;align-items:center;gap:10px"><span class="back" data-go="vp">‹</span><h1>门店点餐</h1></div>
+        </div>
+        <div style="margin:0 16px 12px;background:var(--card);border-radius:var(--radius);padding:16px;font-size:13px;color:var(--text-3);">
+          （当前门店点餐页背景 · Central Ladprao）
+        </div>
+        <div class="mask show">
+          <div class="dialog">
+            <div class="dlg-ic">🎟️</div>
+            <div class="dlg-title">本券在此门店不可用</div>
+            <div class="dlg-sub">「用餐满减券」仅适用于该商家部分门店，当前门店不在适用范围内。</div>
+            <div class="dlg-btns">
+              <button class="dlg-btn main" data-go="stores">查看适用门店</button>
+              <button class="dlg-btn sub" id="dlgStay">留在本店继续点餐</button>
+            </div>
+            <div class="dlg-close" id="dlgSkip">本次不使用优惠券</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="tabbar">
+      <div class="tab" data-toast="点单页（原型范围外）">点单</div>
+      <div class="tab" data-toast="订单页（原型范围外）">订单</div>
+      <div class="tab on" data-go="mine">我的</div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </div>
+  <div class="phone-label" id="phoneLabel">A 通道一 · 领券链接落地页（未登录）</div>
+</div>
+
+<!-- ===== 侧栏：场景切换 + 说明 ===== -->
+<div class="flow">
+  <h2>领券→查券 · 全场景（单文件）</h2>
+  <div class="scene-bar">
+    <div class="scene-cur"><span class="badge" id="scStep">A</span><span id="scName">通道一 · 落地页未登录</span></div>
+    <div class="step" id="scDesc" style="font-size:11.5px;color:var(--text-3);margin-bottom:8px;">点「立即领取」走登录流程</div>
+    <div class="scene-tabs">
+      <div class="sc-group">正常链路</div>
+      <button class="sc-btn on" id="sA" onclick="gotoScene('A')">A 落地页·未登录</button>
+      <button class="sc-btn" id="sB" onclick="gotoScene('B')">B 登录/注册</button>
+      <button class="sc-btn" id="sC" onclick="gotoScene('C')">C 领取成功</button>
+      <button class="sc-btn" id="sD" onclick="gotoScene('D')">D 已登录落地页</button>
+      <button class="sc-btn" id="sE" onclick="gotoScene('E')">E 已领过·幂等</button>
+      <button class="sc-btn" id="sF" onclick="gotoScene('F')">F 会员中心·领券</button>
+      <button class="sc-btn" id="sG" onclick="gotoScene('G')">G 券包·查券</button>
+      <button class="sc-btn" id="sH" onclick="gotoScene('H')">H 异店弹窗</button>
+      <div class="sc-group warn">异常场景</div>
+      <button class="sc-btn err" id="sX1" onclick="gotoScene('X1')">X1 券已结束</button>
+      <button class="sc-btn err" id="sX2" onclick="gotoScene('X2')">X2 已领满</button>
+      <button class="sc-btn err" id="sX3" onclick="gotoScene('X3')">X3 已过期</button>
+      <button class="sc-btn err" id="sX4" onclick="gotoScene('X4')">X4 会员中心无可领</button>
+      <div class="sc-group">演示控制</div>
+      <button class="sc-btn" id="sR" onclick="gotoScene('R')">↺ 重置演示</button>
+    </div>
+  </div>
+  <div class="steps">
+    <b>通道一（链接）</b>：A 落地页未登录 → B 登录/注册 → C 领取成功<br>
+    <b>幂等</b>：D 已登录直领 / E 已领过提示<br>
+    <b>通道二（会员中心）</b>：F 我的→可领取→领取<br>
+    <b>查券</b>：G 券包五态 → 详情 → 去使用 → 门店<br>
+    <b>异店</b>：H 当前门店不适用弹窗<br>
+    <b>异常</b>：X1 券已结束 / X2 已领满 / X3 已过期 / X4 会员中心无可领<br>
+    <span style="color:#999">领取状态存本浏览器，刷新不丢；A~H 与 X1~X4 按钮直达任意场景。</span>
+  </div>
+  <div class="note">
+    <b>口径提示</b><br>
+    · 通道一与通道二通向同一张券，幂等共用；<br>
+    · 券创建后立即可领取（无未开始态）；<br>
+    · 每人每模板限领 1 张；剩 0 张转「已领满」；<br>
+    · <b>已领取的模板从「可领取」区移除</b>（券在「待使用」），无灰卡冗余；<br>
+    · 领取后暂不可用=置灰+原因短语（如「未到可用周期（仅周三）」，不写当天日期）；<br>
+    · 预选≠核销，结算时由核销侧重新校验。
+  </div>
+  <button class="reset" onclick="resetAll()">重置演示（清空领取状态）</button>
+</div>
+
+<script>
+/* ===== 数据 ===== */
+const TPLS = [
+  {id:'c1', amt:'฿50', cond:'满200可用', name:'新客欢迎券', span:'2026/11/20 – 12/31 · 全部门店', left:86},
+  {id:'c2', amt:'฿20', cond:'无门槛',   name:'周年庆返场券', span:'2026/11/25 – 12/10 · 全部门店', left:9999}
+];
+const MY = {
+  holding: [
+    {amt:'฿50', cond:'代金券', name:'用餐满减券', condTxt:'适用商品满 ฿200.00', expTxt:'至 2027-12-31 23:59（门店时间）'},
+    {amt:'฿20', cond:'代金券', name:'会员日券', condTxt:'无起用门槛 · 仅周三可用', expTxt:'仅周三可用 · 当前不可用（待生效周期）', dim:true, dimReason:'未到可用周期（仅周三）'}
+  ],
+  used:    [{amt:'฿30', cond:'代金券', name:'会员答谢券', condTxt:'适用商品满 ฿100.00', expTxt:'已使用', cls:'used'}],
+  expired: [{amt:'฿20', cond:'代金券', name:'到店体验券', condTxt:'无起用门槛', expTxt:'已过期', cls:'exp'}],
+  invalid: [{amt:'฿30', cond:'代金券', name:'周年庆返场券', condTxt:'适用商品满 ฿150.00', expTxt:'商户已结束该券 · 已失效', cls:'inv'}]
+};
+const STORES = [
+  ['Siam Square 一号店','Siam Square Soi 2, Pathum Wan, Bangkok'],
+  ['Thonglor 门店','Sukhumvit 55, Khlong Tan Nuea, Bangkok'],
+  ['CentralWorld 门店','999 Ploenchit Rd, Pathum Wan, Bangkok'],
+  ['Ladprao 门店','Lat Phrao Rd, Chom Phon, Bangkok']
+];
+const KEY = 'gpos_claim_demo_v1';
+let claims = {};
+try{ claims = JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+function saveClaims(){ try{ localStorage.setItem(KEY, JSON.stringify(claims)); }catch(e){} }
+
+const LABELS = {
+  pageLp:'A/E 通道一 · 领券链接落地页', pageLogin:'B 登录/注册（复用现有 H5）',
+  pageOk:'C 领取成功页', pageMine:'F 通道二 · 我的（会员中心入口）',
+  pageVp:'F/G 我的代金券 · 可领取+券包', pageDetail:'G 券详情',
+  pageStores:'G 选择适用门店', pageOrder:'H 门店点餐 · 异店弹窗',
+  pageLpErr:'X 异常 · 落地页不可领状态'
+};
+
+/* ===== 页面切换 ===== */
+let curPage = 'pageLp';
+function show(id){
+  document.querySelectorAll('.phone .scr').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  curPage = id;
+  document.querySelector('.phone .screen').scrollTop = 0;
+  document.getElementById('phoneLabel').textContent = LABELS[id] || '';
+}
+
+/* ===== 登录态 ===== */
+let loginState = { logged:false, codeSent:false, agreed:true };
+
+function onClaim(){
+  if(claims.c1){ toast('您已领取过该券，券在券包里（幂等 · BR-008）'); return; }
+  if(!loginState.logged){ show('pageLogin'); setScene('sB','B 登录/注册','登录后自动继续领取 · 取消登录返回不发券'); }
+  else { doClaim(); }
+}
+function backToLp(){ show('pageLp'); setScene('sA','A 落地页 · 已取消登录','不发券 · 可重新点「立即领取」'); }
+function sendCode(){
+  if(loginState.codeSent) return;
+  loginState.codeSent = true;
+  const btn = document.getElementById('sendCode');
+  let s = 30;
+  btn.disabled = true; btn.textContent = s + 's';
+  const t = setInterval(()=>{ s--; btn.textContent = s + 's';
+    if(s<=0){ clearInterval(t); loginState.codeSent=false; btn.disabled=false; btn.textContent='重新获取'; } }, 1000);
+  toast('验证码已发送（演示：任意 6 位数字可登录）');
+}
+function toggleAgree(){
+  loginState.agreed = !loginState.agreed;
+  document.getElementById('agree').classList.toggle('on', loginState.agreed);
+}
+function login(){
+  const code = document.getElementById('code').value;
+  if(!loginState.agreed){ toast('请先勾选同意条款'); return; }
+  if(!code || code.length<6){ toast('请输入 6 位验证码'); return; }
+  loginState.logged = true;
+  document.getElementById('loggedBar').classList.add('show');
+  doClaim();
+}
+function doClaim(){
+  claims.c1 = new Date().toISOString();
+  saveClaims();
+  renderAll();
+  show('pageOk');
+  const btn = document.getElementById('claimBtn');
+  btn.textContent = '已领取 · 查看券包'; btn.disabled = true;
+  setScene('sC','C 领取成功','不自动跳转 · 去使用/查看券包两个出口');
+}
+function goVpFromOk(){
+  show('pageVp');
+  document.getElementById('vpBack').setAttribute('data-go','pageOk');
+  setScene('sG','G 券包 · 待使用','新领取的券置顶高亮 NEW · 返回键回到成功页');
+}
+
+/* ===== 渲染：可领取 ===== */
+function renderClaims(){
+  const box = document.getElementById('claimList');
+  const available = TPLS.filter(t=>!claims[t.id]);
+  if(!available.length){
+    box.innerHTML = '<div style="background:var(--card);border-radius:var(--radius);padding:24px 16px;text-align:center;color:var(--text-3);font-size:12.5px;">暂无可领取的券<br>已领的券在下方「待使用」中查看</div>';
+    return;
+  }
+  box.innerHTML = available.map(t=>{
+    return `<div class="claim-card">
+      <div class="c-face"><div class="cf-amt">${t.amt}</div><div class="cf-cond">${t.cond}</div></div>
+      <div class="c-info">
+        <div class="c-name">${t.name}</div>
+        <div class="c-meta">${t.span}${(t.left<9999)?`<br><span class="hot">剩 ${t.left} 张，先到先得</span>`:''}</div>
+      </div>
+      <button class="btn-claim" data-claim="${t.id}">领取</button>
+    </div>`;
+  }).join('');
+}
+
+/* ===== 渲染：券包 ===== */
+function newCoupons(){
+  return TPLS.filter(t=>claims[t.id]).map(t=>({
+    amt:t.amt, cond:'代金券', name:t.name,
+    condTxt: t.cond==='无门槛' ? '无起用门槛' : '适用商品 '+t.cond.replace('满','满 ฿').replace('฿฿','฿'),
+    expTxt:'至 2027-12-31 23:59（门店时间）', isNew:true
+  }));
+}
+function vcCard(c){
+  const cls = c.cls ? ' '+c.cls : '';
+  const dim = c.dim ? ' style="opacity:.85"' : '';
+  return `<div class="vc" data-detail="detail"${dim}>
+    <div class="vc-l${cls}${c.dim?' exp':''}"><div class="amt">${c.amt}</div><div class="cond">${c.cond}</div></div>
+    <div class="vc-mid"></div>
+    <div class="vc-r"><div class="vc-name">${c.name}${c.isNew?'<span class="badge-new">今日入账</span>':''}</div><div class="vc-cond">${c.condTxt}</div><div class="vc-exp${(c.cls||c.dim)?' dead':''}">${c.dim ? c.dimReason : c.expTxt}</div></div>
+    ${(c.cls || c.dim) ? '<div class="vc-arr">›</div>' : '<button class="btn-use" data-go="stores">去使用</button>'}
+  </div>`;
+}
+function renderVp(){
+  const tabs = [['usable','待使用'],['using','使用中'],['used','已使用'],['expired','已过期'],['invalid','已失效']];
+  const holding = MY.holding.concat(newCoupons());
+  const states = {
+    usable: {n:holding.length, hint:'本人持有、未被占用的券。具体哪张能用，以结算时的订单为准。', cards:holding},
+    using:  {n:0, hint:'这些券正在处理，暂不能用于其他结算。', cards:[]},
+    used:   {n:MY.used.length, hint:'已使用的券保留记录，退款后不返券。', cards:MY.used},
+    expired:{n:MY.expired.length, hint:'已过有效期的券，不参与结算。', cards:MY.expired},
+    invalid:{n:MY.invalid.length, hint:'商户已结束该券，不参与结算。', cards:MY.invalid}
+  };
+  document.getElementById('vpTabs').innerHTML = tabs.map(([k,lab])=>
+    `<div class="vp-tab${k==='usable'?' on':''}" data-pane="${k}" data-hint="${states[k].hint}">${lab}<span class="n">${states[k].n}</span></div>`).join('');
+  document.getElementById('vpHint').textContent = states.usable.hint;
+  document.getElementById('vpPanes').innerHTML = tabs.map(([k])=>
+    `<div class="pane${k==='usable'?' on':''}" data-pane="${k}">${states[k].cards.length ? states[k].cards.map(vcCard).join('') : '<div class="empty-state">暂无相关代金券</div>'}</div>`).join('');
+  document.getElementById('asset-count').textContent = holding.length + ' 张';
+}
+
+/* ===== 渲染：详情/门店 ===== */
+function renderDetail(){
+  const c = MY.holding[0];
+  document.getElementById('dtBody').innerHTML = `
+    <div class="dt-card">
+      <div class="vc-l" style="width:120px;padding:22px 6px"><div class="amt" style="font-size:26px">${c.amt}</div><div class="cond">代金券</div></div>
+      <div class="vc-mid"></div>
+      <div class="vc-r" style="padding:16px 14px">
+        <div class="vc-name" style="font-size:15px">${c.name}</div>
+        <div class="vc-cond">${c.condTxt}</div>
+        <div class="vc-exp">${c.expTxt}</div>
+      </div>
+    </div>
+    <div class="dt-info">
+      <div class="dt-row"><span class="k">券号</span><span class="v" style="color:var(--text-3)">1002003004001</span></div>
+      <div class="dt-row"><span class="k">有效期类型</span><span class="v">固定期限</span></div>
+      <div class="dt-row"><span class="k">失效时间</span><span class="v">2027-12-31 23:59（门店时间）</span></div>
+      <div class="dt-row"><span class="k">适用门店</span><span class="v">全部门店（5 家）</span></div>
+      <div class="dt-row"><span class="k">领取入口</span><span class="v" style="color:var(--text-3)">领券链接落地页 / 会员中心</span></div>
+    </div>
+    <div class="dt-rule">
+      <h3>使用规则</h3>
+      <p>· 每笔订单限用 1 张，不找零、不可转赠<br>· 与门店其他优惠能否同享以结算页为准<br>· 整单退款后不返还本券<br>· 适用商品以结算时订单校验为准</p>
+    </div>`;
+}
+function renderStores(){
+  document.getElementById('stBody').innerHTML = STORES.map(([n,a])=>`
+    <div class="st-card">
+      <div class="st-ic">🏪</div>
+      <div class="st-info"><div class="st-name">${n}</div><div class="st-addr">${a}</div></div>
+      <button class="st-go" data-toast="进入「${n}」点餐页（示意）">去点餐</button>
+    </div>`).join('');
+}
+function renderAll(){ renderClaims(); renderVp(); renderDetail(); renderStores(); }
+
+/* ===== 交互引擎 ===== */
+document.addEventListener('click', (e)=>{
+  const t = e.target;
+
+  const claimBtn = t.closest('[data-claim]');
+  if(claimBtn){
+    const tpl = claimBtn.getAttribute('data-claim');
+    if(!claims[tpl]){
+      claims[tpl] = new Date().toISOString();
+      saveClaims(claims);
+      renderClaims(); renderVp();
+      toast('领取成功，已存入待使用');
+    }
+    return;
+  }
+  const goEl = t.closest('[data-go]');
+  if(goEl){
+    const dest = goEl.getAttribute('data-go');
+    if(dest === 'vp') document.getElementById('vpBack').setAttribute('data-go','mine');
+    const map = {vp:'pageVp', mine:'pageMine', detail:'pageDetail', stores:'pageStores', pageOk:'pageOk'};
+    const target = map[dest] || (document.getElementById(dest) ? dest : null);
+    if(target){ show(target); return; }
+    goEl.getAttribute('data-toast') && toast(goEl.getAttribute('data-toast'));
+    return;
+  }
+  const detail = t.closest('[data-detail]');
+  if(detail){ show('pageDetail'); return; }
+  const tab = t.closest('.vp-tab');
+  if(tab){
+    const group = tab.parentElement;
+    group.querySelectorAll('.vp-tab').forEach(x=>x.classList.remove('on'));
+    tab.classList.add('on');
+    const scr = tab.closest('.scr');
+    scr.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on', p.dataset.pane===tab.dataset.pane));
+    const hint = scr.querySelector('.vp-hint');
+    if(hint) hint.textContent = tab.dataset.hint;
+    return;
+  }
+  const toastEl = t.closest('[data-toast]');
+  if(toastEl){ toast(toastEl.getAttribute('data-toast')); return; }
+});
+document.getElementById('dlgStay').addEventListener('click', ()=>{
+  document.querySelector('#pageOrder .mask').classList.remove('show');
+  toast('留在本店继续点餐（示意）');
+});
+document.getElementById('dlgSkip').addEventListener('click', ()=>{
+  document.querySelector('#pageOrder .mask').classList.remove('show');
+  toast('本次不使用优惠券（示意）');
+});
+
+/* ===== 异常场景定义（X 系列） ===== */
+const XSC = {
+  X1: {btn:'sX1', name:'X1 落地页 · 券已结束', desc:'商户人工结束 → 链接失效 · 领取按钮禁用',
+       state:{ic:'⏹', t:'该券已结束', d:'商户已结束此券的发放，链接不再有效。<br>如需优惠请关注商家后续活动。', btn:'无法领取', tip:'了解其他优惠请前往会员中心'}},
+  X2: {btn:'sX2', name:'X2 落地页 · 已领满', desc:'总量发完 → 先到先得截止 · 落地页提示已领完',
+       state:{ic:'🎁', t:'已领完', d:'该券已全部被领取，感谢关注。<br>下次活动欢迎早点来。', btn:'已领完', tip:'先到先得 · 发完即止'}},
+  X3: {btn:'sX3', name:'X3 落地页 · 已过期', desc:'超过券模板有效期 → 落地页置灰提示',
+       state:{ic:'⌛', t:'该券已过期', d:'领取有效期已于 2026-11-30 结束。<br>如需优惠请关注商家后续活动。', btn:'已过期', tip:'超过有效期不可领取'}},
+};
+
+/* ===== 场景切换 ===== */
+const SC = {
+  sA:['A 落地页 · 未登录','点「立即领取」走登录流程'],
+  sB:['B 登录/注册页','复用现有 H5 · 手机号+验证码'],
+  sC:['C 领取成功页','不自动跳转 · 两个出口'],
+  sD:['D 落地页 · 已登录','直接点「立即领取」免登录环节'],
+  sE:['E 已领过 · 幂等','再点提示已领 · 券在券包（BR-008）'],
+  sF:['F 会员中心 · 可领取','通道二：不投放消息也可领'],
+  sG:['G 券包 · 查券','五态 tab+券详情+去使用'],
+  sH:['H 异店弹窗','查看适用门店/留在本店'],
+};
+function setScene(btnId, name, desc){
+  document.querySelectorAll('.sc-btn').forEach(b=>b.classList.remove('on'));
+  const b = document.getElementById(btnId); if(b) b.classList.add('on');
+  document.getElementById('scStep').textContent = (b ? b.textContent.trim().replace('↺ ','').split(' ')[0] : '');
+  document.getElementById('scName').textContent = name;
+  document.getElementById('scDesc').textContent = desc;
+}
+function gotoScene(k){
+  if(k==='R'){ resetAll(); return; }
+  if(k==='A'){ resetLogin(false); show('pageLp'); setScene('sA',...SC.sA); return; }
+  if(k==='B'){ show('pageLogin'); setScene('sB',...SC.sB); return; }
+  if(k==='C'){ if(!claims.c1) { claims.c1=new Date().toISOString(); saveClaims(); renderAll(); } show('pageOk'); setScene('sC',...SC.sC); return; }
+  if(k==='D'){
+    loginState.logged = true;
+    document.getElementById('loggedBar').classList.add('show');
+    const b = document.getElementById('claimBtn');
+    b.disabled = !!claims.c1; b.textContent = claims.c1 ? '已领取 · 查看券包' : '立即领取';
+    show('pageLp'); setScene('sD',...SC.sD); return;
+  }
+  if(k==='E'){
+    loginState.logged = true;
+    if(!claims.c1){ claims.c1 = new Date().toISOString(); saveClaims(); renderAll(); }
+    document.getElementById('loggedBar').classList.add('show');
+    const b = document.getElementById('claimBtn'); b.disabled = true; b.textContent = '已领取 · 查看券包';
+    show('pageLp'); setScene('sE',...SC.sE); return;
+  }
+  if(k==='F'){ show('pageMine'); setScene('sF',...SC.sF); return; }
+  if(k==='G'){ show('pageVp'); document.getElementById('vpBack').setAttribute('data-go','mine'); setScene('sG',...SC.sG); return; }
+  if(k==='H'){ show('pageOrder'); document.querySelector('#pageOrder .mask').classList.add('show'); setScene('sH',...SC.sH); return; }
+  if(XSC[k]){
+    const x = XSC[k];
+    const st = x.state;
+    document.querySelector('#errState .ic').textContent = st.ic;
+    document.querySelector('#errState .t').textContent = st.t;
+    document.querySelector('#errState .d').innerHTML = st.d;
+    const eb = document.getElementById('errBtn');
+    eb.textContent = st.btn; eb.disabled = true;
+    document.getElementById('errTip').textContent = st.tip;
+    document.getElementById('errRules').style.display = st.hideRules ? 'none' : 'block';
+    show('pageLpErr');
+    setScene(x.btn, x.name, x.desc);
+    return;
+  }
+  if(k==='X4'){
+    if(!claims.c1){ claims.c1 = new Date().toISOString(); saveClaims(); }
+    claims.c2 = claims.c2 || new Date().toISOString(); saveClaims();
+    renderAll();
+    show('pageVp');
+    document.getElementById('vpBack').setAttribute('data-go','mine');
+    setScene('sX4','X4 会员中心 · 无可领项','可领取区转空态 · 券都在「待使用」里');
+    return;
+  }
+}
+function resetLogin(full){
+  loginState = { logged:false, codeSent:false, agreed:true };
+  document.getElementById('loggedBar').classList.remove('show');
+  const b = document.getElementById('claimBtn');
+  b.disabled = !!claims.c1; b.textContent = claims.c1 ? '已领取 · 查看券包' : '立即领取';
+  document.getElementById('code').value = '';
+  const sc = document.getElementById('sendCode'); sc.disabled=false; sc.textContent='获取验证码';
+  document.getElementById('agree').classList.add('on');
+  if(full !== false) show('pageLp');
+}
+function resetAll(){
+  claims = {}; saveClaims();
+  renderAll(); resetLogin(true);
+  setScene('sA',...SC.sA);
+  toast('已重置：未登录未领取状态');
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._tm); el._tm = setTimeout(()=>el.classList.remove('show'), 1800);
+}
+
+/* ===== 初始化 ===== */
+renderAll();
+if(claims.c1){ const b=document.getElementById('claimBtn'); b.disabled=true; b.textContent='已领取 · 查看券包'; }
+setScene('sA',...SC.sA);
+</script>
+</body>
+</html>
